@@ -1,0 +1,97 @@
+name: Angular Identity run
+
+on:
+  push:
+    branches: [tmp/angular-identity-run]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  NG_CLI_ANALYTICS: 'false'
+  NO_COLOR: 1
+  NO_UPDATE_NOTIFIER: 1
+
+jobs:
+  states:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { state: Start, api: 1, client: 2 }
+          - { state: AngularUserRegistration, api: 4, client: 4 }
+          - { state: AngularCustomValidators, api: 5, client: 11 }
+          - { state: AngularAuthentication, api: 10, client: 17 }
+          - { state: AngularRoleAuthorization, api: 13, client: 27 }
+          - { state: AngularPasswordReset, api: 19, client: 30 }
+          - { state: AngularEmailConfirmation, api: 25, client: 32 }
+          - { state: AngularUserLockout, api: 29, client: 33 }
+          - { state: AngularTwoStepVerification, api: 36, client: 38 }
+          - { state: AngularGoogleSignIn, api: 46, client: 43 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and test
+        run: bash real-run/state.sh ${{ matrix.state }} ${{ matrix.api }} ${{ matrix.client }}
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Values of this run
+        run: bash real-run/make-values.sh
+      - name: SQL Server
+        run: bash real-run/start-sql.sh
+      - name: Migrations
+        run: bash real-run/database.sh
+
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Values of this run
+        run: bash real-run/make-values.sh
+      - name: SQL Server
+        run: bash real-run/start-sql.sh
+      - name: Mail server
+        run: bash real-run/start-mail.sh
+      - name: Browser
+        working-directory: real-run
+        run: |
+          npm install --no-save --no-audit --no-fund playwright > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          npx playwright --version
+      - name: API and client
+        run: bash real-run/start-app.sh
+      - name: The whole application in a browser
+        run: bash real-run/check.sh
+      - name: What the API wrote
+        if: always()
+        run: bash real-run/api-log.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pages
+          path: real-run/shots
+          retention-days: 7
+          if-no-files-found: ignore

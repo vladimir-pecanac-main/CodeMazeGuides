@@ -1,0 +1,29 @@
+[req]
+distinguished_name = name
+prompt = no
+
+[name]
+CN = placeholder
+
+[authority]
+basicConstraints = critical, CA:TRUE
+keyUsage = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+
+[server]
+basicConstraints = CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:smtp.example.com
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
+crlDistributionPoints = URI:http://localhost:8089/ca.crl
+
+[ca]
+default_ca = test
+
+[test]
+database = index.txt
+crlnumber = crlnumber
+default_md = sha256
+default_crl_days = 2
