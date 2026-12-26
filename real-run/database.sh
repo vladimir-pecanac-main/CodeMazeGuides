@@ -17,7 +17,7 @@ ef() { # shows the lines that a reader reads, not the SQL
   echo "\$ dotnet ef $*"
   dotnet ef "$@" > "$RUNNER_TEMP/ef.txt" 2>&1
   code=$?
-  grep -E '^(Applying|Done|No |The |An |Changes|Your|Build|Unable|Removing|Reverting|System\.|Unhandled|fail)|Exception|pending changes|PendingModelChanges' "$RUNNER_TEMP/ef.txt" | sort -u -k1,200 --stable | head -20
+  grep -E '^(Applying|Done|No |The |An |Changes|Your|Build|Unable|Removing|Reverting|System\.|Unhandled|fail)|Exception|pending changes|PendingModelChanges' "$RUNNER_TEMP/ef.txt" | awk '!seen[$0]++' | head -20
   echo "exit code $code"
 }
 companies="__EFMigrationsHistory, Companies, Employees"
@@ -31,17 +31,23 @@ expect() { # <name> <tables that must be there> <database>
 
 echo "=================== the way of a reader, one database, state by state"
 use Reader
-cd "$root/Start/CompanyEmployees" && ef database update
+cd "$root/Start/CompanyEmployees"
+echo "--- a fresh download, nothing restored or built yet"
+ef database update
+[ $code != 0 ] && echo "NOTE  database update stops before a restore"
+ready() { dotnet restore > /dev/null 2>&1; echo "\$ dotnet restore, exit code $?"; }
+ready
+ef database update
 expect "tables after the start project" "$companies" Reader
-cd "$root/AngularUserRegistration/CompanyEmployees" && ef database update
+cd "$root/AngularUserRegistration/CompanyEmployees" && ready && ef database update
 expect "tables after part 1" "$identity" Reader
-cd "$root/AngularRoleAuthorization/CompanyEmployees" && ef database update
+cd "$root/AngularRoleAuthorization/CompanyEmployees" && ready && ef database update
 sql Reader "SELECT Id, Name, NormalizedName, ConcurrencyStamp FROM AspNetRoles ORDER BY Name"
 [ "$(sql Reader "SELECT COUNT(*) FROM AspNetRoles" -h -1 | tr -d ' \r')" = 2 ] && line PASS "two roles after part 4" || line FAIL "roles after part 4"
 
 echo "=================== the finished state, empty database"
 use Finished
-cd "$root/AngularGoogleSignIn/CompanyEmployees" && ef database update
+cd "$root/AngularGoogleSignIn/CompanyEmployees" && ready && ef database update
 [ $code = 0 ] && line PASS "database update of the finished state" || line FAIL "database update of the finished state"
 expect "tables of the finished state" "$identity" Finished
 sql Finished "SELECT Id, Name, NormalizedName FROM AspNetRoles ORDER BY Name"
@@ -56,6 +62,7 @@ copy() { # <state> <new folder> <migrations to leave out> <state of the snapshot
   cp "$root/$4/CompanyEmployees/Migrations/RepositoryContextModelSnapshot.cs" "$RUNNER_TEMP/$2/CompanyEmployees/Migrations/"
   cd "$RUNNER_TEMP/$2/CompanyEmployees"
   ls Migrations
+  ready
 }
 
 echo "=================== part 1 in the order of the live page: update after AddIdentity, before the new migration"

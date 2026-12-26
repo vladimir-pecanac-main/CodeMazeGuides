@@ -94,6 +94,8 @@ const act = async (part, work) => {
 };
 const fill = async values => { for (const [id, value] of Object.entries(values)) { await page.fill('#' + id, value); await page.locator('#' + id).blur(); } };
 const button = name => page.getByRole('button', { name, exact: true });
+// Not getByRole: the collapse directive writes aria-hidden on the closed menu, also on a wide screen where the button is visible.
+const logout = () => page.locator('nav button', { hasText: 'Logout' });
 const press = (part, name) => act(part, () => button(name).click());
 const menuLink = async name => { await page.locator('nav a', { hasText: name }).click(); await rest(); };
 const menu = async () => (await page.locator('nav').innerText()).split('\n').map(t => t.trim()).filter(Boolean).join(', ');
@@ -264,7 +266,7 @@ await section('logout', async () => {
   let loads = 0;
   const count = () => loads++;
   page.on('load', count);
-  await button('Logout').click();
+  await logout().click();
   await rest();
   page.off('load', count);
   see('address, menu', `${address()} ${await menu()}`, '/home Company-Employees Home, Companies, Privacy, Login, Register');
@@ -319,7 +321,7 @@ await section('reset password', async () => {
   see('login with the old password', await alerts(), 'red: Invalid Authentication');
   see('login with the new password, status', await login('second password'), 200);
   see('address, menu', `${address()} ${await menu()}`, '/home Company-Employees Home, Companies, Privacy, Logout');
-  await button('Logout').click();
+  await logout().click();
   await rest();
 });
 
@@ -352,7 +354,7 @@ await section('lockout', async () => {
   await rest();
   see('login right after the reset, status', await login('third password'), 200);
   see('menu', await menu(), 'Company-Employees Home, Companies, Privacy, Logout');
-  await button('Logout').click();
+  await logout().click();
   await rest();
 });
 
@@ -400,7 +402,7 @@ WHERE Email = 'anna@example.com'`;
   see('right code, Companies', await act('companies', () => button('Submit').click()), 200);
   see('address, menu', `${address()} ${await menu()}`, '/company/companies Company-Employees Home, Companies, Privacy, Logout');
   see('failed attempts', state(), /AccessFailedCount 0/);
-  await button('Logout').click();
+  await logout().click();
   await rest();
 });
 
