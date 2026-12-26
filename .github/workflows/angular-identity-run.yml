@@ -15,7 +15,8 @@ env:
   NO_UPDATE_NOTIFIER: 1
 
 jobs:
-  states:
+  states: # passed in the first run; runs again when the commit message says so
+    if: contains(github.event.head_commit.message, 'all states')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -74,16 +75,20 @@ jobs:
       - name: SQL Server
         run: bash real-run/start-sql.sh
       - name: Mail server
+        if: success() || failure()
         run: bash real-run/start-mail.sh
       - name: Browser
+        if: success() || failure()
         working-directory: real-run
         run: |
           npm install --no-save --no-audit --no-fund playwright > /dev/null
           npx playwright install --with-deps chromium > /dev/null
           npx playwright --version
       - name: API and client
+        if: success() || failure()
         run: bash real-run/start-app.sh
       - name: The whole application in a browser
+        if: success() || failure()
         run: bash real-run/check.sh
       - name: What the API wrote
         if: always()

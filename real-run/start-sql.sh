@@ -9,4 +9,4 @@ for _ in $(seq 1 60); do
   bash real-run/sql.sh master "SELECT 1" > /dev/null 2>&1 && break
   sleep 2
 done
-bash real-run/sql.sh master "SELECT CONCAT(SERVERPROPERTY('ProductVersion'), ' ', SERVERPROPERTY('Edition')) AS SqlServer"
+bash real-run/sql.sh master "SELECT CONCAT(CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(50)), ' ', CAST(SERVERPROPERTY('Edition') AS nvarchar(50))) AS SqlServer"
