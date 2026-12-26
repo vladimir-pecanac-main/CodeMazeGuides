@@ -34,6 +34,7 @@ start() {
 cd "$root/Shop"
 
 step "01 migrations add without the Tools and Design packages, with Tools only, with Design"
+dotnet restore > add.log 2>&1; echo "dotnet restore, exit code $?"
 ef migrations add CreateProducts
 dotnet add package Microsoft.EntityFrameworkCore.Tools --version 11.0.1 > add.log 2>&1; echo "dotnet add package Microsoft.EntityFrameworkCore.Tools, exit code $?"
 ef migrations add CreateProducts
@@ -74,6 +75,19 @@ databases
 ef database update
 objects
 query "EXEC ListProducts"
+
+step "05b database update --add in the single project"
+sed -i 's/    public bool IsActive { get; set; }/    public bool IsActive { get; set; }\n\n    public int? Rack { get; set; }/' Entities/Product.cs
+grep -n 'public' Entities/Product.cs
+ef database update AddRack --add
+ls Migrations
+show AddRack
+history
+query "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'Product' ORDER BY ORDINAL_POSITION"
+ef migrations remove --force
+sed -i '/public int? Rack/d' Entities/Product.cs
+ef migrations has-pending-model-changes
+history
 
 step "06 entities and context in a class library, no MigrationsAssembly"
 mkdir ../Shop.Data
@@ -217,6 +231,7 @@ ef migrations has-pending-model-changes
 step "15 database update --add (new in the tool)"
 cp "$over/ProductConfiguration.4.cs" ../Shop.Data/ProductConfiguration.cs
 ef database update AddTrialRow --add
+show AddTrialRow
 history
 rows
 ef migrations remove --force
@@ -262,6 +277,15 @@ history ShopIdempotent2
 echo "--- a second time"
 script idempotent2.sql ShopIdempotent2
 rows ShopIdempotent2
+echo "--- the plain script with EXEC, on an empty database, then a second time"
+ef migrations script -o all2.sql
+query "CREATE DATABASE ShopScript2" master
+script all2.sql ShopScript2
+objects ShopScript2
+history ShopScript2
+rows ShopScript2
+script all2.sql ShopScript2
+history ShopScript2
 
 step "19 three pending migrations, the one in the middle fails"
 ef migrations add AddNotes
