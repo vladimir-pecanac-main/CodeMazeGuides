@@ -1,8 +1,7 @@
 name: EF public folders
 
-on:
-  push:
-    branches: [tmp/ef-run]
+# Step 2, finished: runs 51992425382 and 51993468878. No push trigger any more.
+on: workflow_dispatch
 
 permissions:
   contents: read

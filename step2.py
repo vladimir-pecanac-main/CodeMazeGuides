@@ -305,10 +305,11 @@ def part6():
     databases()
 
 
-for part in (part1, part2, part4, part5, part6):
-    try:
-        part()
-    except Exception as error:
-        say(f"SCRIPT ERROR in {part.__name__}: {type(error).__name__}: {error}")
+if __name__ == "__main__":
+    for part in (part1, part2, part4, part5, part6):
+        try:
+            part()
+        except Exception as error:
+            say(f"SCRIPT ERROR in {part.__name__}: {type(error).__name__}: {error}")
 
-step("end")
+    step("end")

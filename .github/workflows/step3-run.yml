@@ -1,0 +1,36 @@
+name: EF open points
+
+on:
+  push:
+    branches: [tmp/ef-run]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  localdb:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: LocalDB
+        run: |
+          dotnet --version
+          $tool = (Get-ChildItem 'C:\Program Files\Microsoft SQL Server\*\Tools\Binn\SqlLocalDB.exe' | Select-Object -Last 1).FullName
+          & $tool start MSSQLLocalDB
+          & $tool info MSSQLLocalDB | Select-String 'Version|State'
+      - name: dotnet ef
+        run: |
+          dotnet tool install --global dotnet-ef --version 11.0.1
+          dotnet ef --version
+      - name: Open points
+        run: python step3.py
