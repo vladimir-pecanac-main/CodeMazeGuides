@@ -1,0 +1,3 @@
+CREATE OR ALTER PROCEDURE dbo.MyCustomProcedure
+AS
+SELECT * FROM Student;

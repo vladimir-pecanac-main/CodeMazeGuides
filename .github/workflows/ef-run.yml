@@ -1,8 +1,7 @@
 name: EF run
 
-on:
-  push:
-    branches: [tmp/ef-run]
+# Step 1, finished: runs 51987713445 and 51988657293. No push trigger any more.
+on: workflow_dispatch
 
 permissions:
   contents: read
