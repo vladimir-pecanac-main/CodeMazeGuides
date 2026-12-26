@@ -133,7 +133,7 @@ class Server:
         log = self.new_lines()
         say(f"commands {log.count('Executed DbCommand')}")
         if log:
-            say(log)
+            say("\n".join(line for line in log.split("\n") if not line.lstrip().startswith("at ")))
         try:
             return json.loads(text)
         except ValueError:
@@ -178,6 +178,7 @@ def part4():
     folder = ROOT / "public" / "EFCoreRelationships"
     app = folder / "EFCoreApp"
     databases()
+    run("dotnet restore", app, quiet=True)
     run("dotnet ef database update", app)
     columns()
     foreign_keys()
@@ -211,6 +212,7 @@ def part5():
     step("part 5, EFCoreQueries")
     folder = ROOT / "public" / "EFCoreQueries"
     app = folder / "EFCoreApp"
+    run("dotnet restore", app, quiet=True)
     run("dotnet ef database update", app)
     history()
     rows("Student", "SELECT * FROM Student ORDER BY Name")
@@ -240,6 +242,7 @@ def part6():
     step("part 6, EFCoreModifyingData")
     folder = ROOT / "public" / "EFCoreModifyingData"
     app = folder / "EFCoreApp"
+    run("dotnet restore", app, quiet=True)
     run("dotnet ef database update", app)
     history()
     rows("the Deleted column", "SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS "
